@@ -61,8 +61,11 @@ for (const id of ['srStatus', 'webglFallback', 'loadingState', 'routeError']) {
 }
 
 check('the page still declares an import map', html.includes('type="importmap"'));
+// Canonical metadata is an absolute public URL by specification; it is not a
+// runtime dependency. Exclude only that tag, then reject every remaining HTTP URL.
+const htmlWithoutCanonical = html.replace(/<link\s+rel="canonical"[^>]*>/gi, '');
 check('no CDN reference crept in',
-      !/https?:\/\/(?!www\.w3\.org)/i.test(html), 'strict offline');
+      !/https?:\/\/(?!www\.w3\.org)/i.test(htmlWithoutCanonical), 'strict offline');
 
 console.log(`\n${failures === 0 ? 'PASS' : 'FAIL'} — ${failures} failure(s)`);
 if (failures > 0) Deno.exit(1);
