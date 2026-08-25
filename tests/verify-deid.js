@@ -90,8 +90,8 @@ check('the deployable tree carries no source identity', hits.length === 0,
 const html = await Deno.readTextFile('index.html');
 check('the page is labelled a reconstruction study',
       /reconstruction study/i.test(html));
-check('the page does not claim to be as-built',
-      /not an as-built/i.test(html));
+check('the page makes no as-built claim',
+      !/\bas-built\b/i.test(html));
 check('the truth banner says the arrangement is unresolved',
       /unresolved study arrangement/i.test(html));
 
