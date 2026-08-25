@@ -1,6 +1,10 @@
-@font-face { font-family: "Public Sans"; src: url("assets/fonts/PublicSans-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Public Sans"; src: url("assets/fonts/PublicSans-Medium.ttf") format("truetype"); font-weight: 500 700; font-display: swap; }
-@font-face { font-family: "Public Sans"; src: url("assets/fonts/PublicSans-ExtraBold.ttf") format("truetype"); font-weight: 800 900; font-display: swap; }
+@font-face {
+  font-family: "Inter";
+  src: url("assets/fonts/InterVariable-latin.woff2") format("woff2-variations");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
   --ink: #14202f;
@@ -22,7 +26,7 @@
    kitchen's evidence card). Make `hidden` mean hidden. */
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
-body { background: var(--night); color: var(--ink); font-family: "Public Sans", system-ui, sans-serif; }
+body { background: var(--night); color: var(--ink); font-family: "Inter", system-ui, sans-serif; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 

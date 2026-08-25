@@ -1323,7 +1323,8 @@ function setChrome(on, { announce = true, persist = true } = {}) {
 chromeToggle.addEventListener('click', () => setChrome(!chromeIsOn()));
 
 window.addEventListener('keydown', event => {
-  if (event.key !== 'e' && event.key !== 'E') return;
+  const key = event.key.toLowerCase();
+  if (key !== 'e' && key !== 'c') return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   // Any modal that regains a keyboard of its own must be excluded here; the
   // evidence dialog that used to need it is gone with the raster.
@@ -1334,6 +1335,10 @@ window.addEventListener('keydown', event => {
     if (/^(input|textarea|select)$/i.test(target.tagName)) return;
   }
   event.preventDefault();
+  if (key === 'c') {
+    window.location.assign('https://socalbrilliant.com/');
+    return;
+  }
   setChrome(!chromeIsOn());
 });
 

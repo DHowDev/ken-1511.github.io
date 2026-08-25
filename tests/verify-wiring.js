@@ -19,6 +19,7 @@ const check = (name, ok, detail = '') => {
 
 const html = await Deno.readTextFile('index.html');
 const app = await Deno.readTextFile('app.js');
+const css = await Deno.readTextFile('styles.css');
 
 const idsInPage = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
 const idsUsed = new Set([
@@ -61,6 +62,13 @@ for (const id of ['srStatus', 'webglFallback', 'loadingState', 'routeError']) {
 }
 
 check('the page still declares an import map', html.includes('type="importmap"'));
+check('Inter is self-hosted and applied to the page',
+      css.includes('assets/fonts/InterVariable-latin.woff2') &&
+      css.includes('font-family: "Inter", system-ui, sans-serif'));
+check('the C shortcut is discoverable and opens the career site',
+      html.includes('<b>C</b> career site') &&
+      app.includes("key !== 'e' && key !== 'c'") &&
+      app.includes("window.location.assign('https://socalbrilliant.com/')"));
 // Canonical metadata is an absolute public URL by specification; it is not a
 // runtime dependency. Exclude only that tag, then reject every remaining HTTP URL.
 const htmlWithoutCanonical = html.replace(/<link\s+rel="canonical"[^>]*>/gi, '');
