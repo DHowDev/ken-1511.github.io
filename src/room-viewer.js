@@ -119,6 +119,14 @@ export class RoomViewer {
   #bounds = new THREE.Box3();
   #raycaster = new THREE.Raycaster();
   #pointer = new THREE.Vector2();
+  // Pick-drag guard: if the pointer moves more than this many pixels between
+  // pointerdown and click, the gesture was a pan or a pinch-zoom, not a tap.
+  // Selection is suppressed for the gesture; the user must tap without dragging
+  // to select a wall or a component. This is the explicit-control contract on
+  // touch devices: panning never accidentally selects.
+  #pickStart = null;
+  #pickMoved = false;
+  static #DRAG_THRESHOLD_PX = 6;
   #frameSamples = [];
   #stats = { fps: 0, frameMs: 0 };
   #running = false;
@@ -1182,20 +1190,28 @@ export class RoomViewer {
   /* ------------------------------------------------------------ picking --- */
 
   #bindCanvas() {
-    this.#canvas.addEventListener('click', event => {
-      const hit = this.#hitTest(event);
-      if (!hit) {
-        this.clearSelection();
-        return;
+    // Record where each pointer gesture started so that click can tell a tap
+    // from the tail of a pan. Only the primary pointer is tracked — multi-touch
+    // pinch-zoom always moves the primary pointer well past the threshold.
+    this.#canvas.addEventListener('pointerdown', event => {
+      if (event.isPrimary) {
+        this.#pickStart = { x: event.clientX, y: event.clientY };
+        this.#pickMoved = false;
       }
-      // A massing block is not a component and cannot be selected as one. It
-      // stands for a level that has not been built, so clicking it is a request
-      // to build that level.
-      if (hit.kind === 'proxy') this.#emit('proxy-pick', { floorId: hit.floorId, roomId: hit.id });
-      else this.select(hit.id);
-    });
+    }, { passive: true });
 
     this.#canvas.addEventListener('pointermove', event => {
+      // Update the drag guard before doing the hit-test; a move that crosses the
+      // threshold mid-gesture must suppress the eventual click even if the pointer
+      // comes back close to where it started.
+      if (event.isPrimary && this.#pickStart) {
+        const dx = event.clientX - this.#pickStart.x;
+        const dy = event.clientY - this.#pickStart.y;
+        if (dx * dx + dy * dy > RoomViewer.#DRAG_THRESHOLD_PX ** 2) {
+          this.#pickMoved = true;
+        }
+      }
+
       const hit = this.#hitTest(event);
       const rect = this.#canvas.getBoundingClientRect();
       if (!hit) {
@@ -1214,7 +1230,33 @@ export class RoomViewer {
       });
     });
 
-    this.#canvas.addEventListener('pointerleave', () => this.#emit('hover', null));
+    this.#canvas.addEventListener('click', event => {
+      // If the pointer travelled beyond the drag threshold this gesture was a
+      // pan (or pinch-zoom), not a deliberate tap. Suppress selection so that
+      // panning never accidentally jumps to a new scope.
+      if (this.#pickMoved) {
+        this.#pickMoved = false;
+        return;
+      }
+      this.#pickMoved = false;
+
+      const hit = this.#hitTest(event);
+      if (!hit) {
+        this.clearSelection();
+        return;
+      }
+      // A massing block is not a component and cannot be selected as one. It
+      // stands for a level that has not been built, so clicking it is a request
+      // to build that level.
+      if (hit.kind === 'proxy') this.#emit('proxy-pick', { floorId: hit.floorId, roomId: hit.id });
+      else this.select(hit.id);
+    });
+
+    this.#canvas.addEventListener('pointerleave', () => {
+      this.#pickStart = null;
+      this.#pickMoved = false;
+      this.#emit('hover', null);
+    });
   }
 
   /**
